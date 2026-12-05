@@ -1,0 +1,9 @@
+HTTP/1.1 404 Not Found - Brak danych
+Date: Sat, 05 Dec 2026 18:18:34 GMT
+Cache-Control: no-cache
+Pragma: no-cache
+Content-Length: 38
+Content-Type: text/plain; charset=utf-8
+Expires: -1
+
+404 NotFound - Not Found - Brak danych
