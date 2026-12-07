@@ -22,7 +22,7 @@ If no exchange rate is available for a given date, the most recent rate before t
 
 ## Pl
 
-### Przechowywanie danych
+#3 Przechowywanie danych
 
 Wszystkie kwoty są przechowywane jako liczby całkowite w groszach, a nie jako `float`, aby uniknąć błędów w obliczeniach dziesiętnych.
 
