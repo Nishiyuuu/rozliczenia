@@ -6,9 +6,11 @@
     "packages/*"
   ],
   "devDependencies": {
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   },
   "scripts": {
-    "typecheck": "tsc -p apps/api && tsc -p packages/shared"
+    "typecheck": "tsc -p apps/api && tsc -p packages/shared",
+    "test": "vitest run"
   }
 }
