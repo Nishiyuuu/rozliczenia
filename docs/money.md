@@ -8,7 +8,7 @@ All amounts are stored as whole numbers in groszy instead of `float` to avoid de
 
 ### Splitting
 
-The largest remainder method is used. Example: `100.00 PLN` split between three people: `33.34 + 33.33 + 33.33 PLN.` If there is a tie, the participant with the smaller ID gets the extra grosz.
+The largest remainder method is used. Example: `100.00 PLN` split between three people: `33.34 + 33.33 + 33.33 PLN`. If there is a tie, the participant with the smaller ID gets the extra grosz.
 
 ### Currency conversion
 
