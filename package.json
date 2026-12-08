@@ -1,0 +1,8 @@
+{
+  "name": "rozliczenia",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}
