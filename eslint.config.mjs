@@ -11,5 +11,6 @@ export default [
       parserOptions: { tsconfigRootDir: import.meta.dirname },
     },
   },
+  { rules: { '@typescript-eslint/consistent-type-imports': 'error' } },
   prettier,
 ];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toGrosze, parseAmount } from '../src/domain/money.js';
+import { toGrosze, parseAmount, formatGrosze } from '../src/domain/money.js';
 
 describe('To Grosze', () => {
   it('returns the same number for an integer', () => {
@@ -20,9 +20,6 @@ describe('To Grosze', () => {
   it('throws for Infinity', () => {
     expect(() => toGrosze(Infinity)).toThrow();
   });
-  it('rejects an amount too large to store exactly', () => {
-    expect(() => parseAmount('99999999999999999999')).toThrow(RangeError);
-  });
 });
 
 describe('Parse Amount', () => {
@@ -42,4 +39,31 @@ describe('Parse Amount', () => {
       expect(() => parseAmount(input)).toThrow();
     },
   );
+  it('rejects an amount too large to store exactly', () => {
+    expect(() => parseAmount('99999999999999999999')).toThrow(RangeError);
+  });
+});
+
+describe('Format Grosze', () => {
+  it.each([
+    { input: 1250, expected: '12,50' },
+    { input: 1200, expected: '12,00' },
+    { input: 5, expected: '0,05' },
+    { input: 0, expected: '0,00' },
+    { input: 799, expected: '7,99' },
+    { input: 123456, expected: '1234,56' },
+    { input: -1250, expected: '-12,50' },
+    { input: -5, expected: '-0,05' },
+  ] as const)('format $input', ({ input, expected }) => {
+    expect(formatGrosze(input)).toBe(expected);
+  });
+  it('throws for a fractional number', () => {
+    expect(() => formatGrosze(12.5)).toThrow();
+  });
+
+  it.each([0, 5, 799, 1250, 123456])('round-trips %i', (amount) => {
+    const text = formatGrosze(amount);
+    const back = parseAmount(text);
+    expect(back).toBe(amount);
+  });
 });
