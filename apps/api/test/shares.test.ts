@@ -12,7 +12,7 @@ describe('Sum shares', () => {
     const shares = [
       { memberId: 'a', amount: 3334 },
       { memberId: 'b', amount: 3333 },
-      { memberId: 'b', amount: 3333 },
+      { memberId: 'c', amount: 3333 },
     ];
 
     expect(sumShares(shares)).toBe(10000);

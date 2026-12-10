@@ -1,4 +1,4 @@
-import { Share, Grosze, SplitType } from './types.js';
+import type { Share, Grosze, SplitType } from './types.js';
 
 export function sumShares(shares: Share[]): Grosze {
   let total = 0;
