@@ -6,3 +6,8 @@ export interface Share {
   memberId: MemberId;
   amount: Grosze;
 }
+
+export interface ShareWeight {
+  memberId: MemberId;
+  weight: number;
+}
