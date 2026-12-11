@@ -409,6 +409,7 @@ describe('Split by percent', () => {
   ])('Split $total by percent', ({ total, percents, expected }) => {
     expect(splitByPercent(total, percents)).toEqual(expected);
   });
+
   it('throws when the percentages add up to less than 100%', () => {
     expect(() =>
       splitByPercent(10000, [
