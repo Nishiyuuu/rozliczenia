@@ -11,3 +11,8 @@ export interface ShareWeight {
   memberId: MemberId;
   weight: number;
 }
+
+export interface SharePercent {
+  memberId: MemberId;
+  basisPoints: number;
+}

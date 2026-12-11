@@ -1,4 +1,10 @@
-import type { Grosze, MemberId, Share, ShareWeight } from './types.js';
+import type {
+  Grosze,
+  MemberId,
+  Share,
+  SharePercent,
+  ShareWeight,
+} from './types.js';
 import { toGrosze } from './money.js';
 import { sumShares } from './shares.js';
 
@@ -73,4 +79,18 @@ export function splitExact(total: Grosze, amounts: Share[]): Share[] {
     throw new Error(`Amounts add up to ${sum}, expected ${total}`);
   }
   return [...amounts].sort((a, b) => (a.memberId < b.memberId ? -1 : 1));
+}
+
+export function splitByPercent(
+  total: Grosze,
+  percents: SharePercent[],
+): Share[] {
+  const sum = percents.reduce((s, p) => s + p.basisPoints, 0);
+  if (sum !== 10000) {
+    throw new Error(`Percentages add up to ${sum}, expected 10000`);
+  }
+  return splitByShares(
+    total,
+    percents.map((p) => ({ memberId: p.memberId, weight: p.basisPoints })),
+  );
 }

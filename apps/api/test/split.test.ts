@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { splitEqual, splitByShares, splitExact } from '../src/domain/split.js';
+import {
+  splitEqual,
+  splitByShares,
+  splitExact,
+  splitByPercent,
+} from '../src/domain/split.js';
 import { sumShares } from '../src/domain/shares.js';
 
 describe('Split Equal', () => {
@@ -324,5 +329,142 @@ describe('Split exact', () => {
     ];
     splitExact(10000, input);
     expect(input[0]?.memberId).toBe('b');
+  });
+});
+
+describe('Split by percent', () => {
+  it.each([
+    {
+      total: 10000,
+      percents: [
+        { memberId: 'a', basisPoints: 5000 },
+        { memberId: 'b', basisPoints: 5000 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 5000 },
+        { memberId: 'b', amount: 5000 },
+      ],
+    },
+    {
+      total: 10000,
+      percents: [
+        { memberId: 'a', basisPoints: 3333 },
+        { memberId: 'b', basisPoints: 3333 },
+        { memberId: 'c', basisPoints: 3334 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 3333 },
+        { memberId: 'b', amount: 3333 },
+        { memberId: 'c', amount: 3334 },
+      ],
+    },
+    {
+      total: 1000,
+      percents: [
+        { memberId: 'a', basisPoints: 3333 },
+        { memberId: 'b', basisPoints: 3333 },
+        { memberId: 'c', basisPoints: 3334 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 333 },
+        { memberId: 'b', amount: 333 },
+        { memberId: 'c', amount: 334 },
+      ],
+    },
+    {
+      total: 1,
+      percents: [
+        { memberId: 'a', basisPoints: 5000 },
+        { memberId: 'b', basisPoints: 5000 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 1 },
+        { memberId: 'b', amount: 0 },
+      ],
+    },
+    {
+      total: 10000,
+      percents: [
+        { memberId: 'c', basisPoints: 3334 },
+        { memberId: 'a', basisPoints: 3333 },
+        { memberId: 'b', basisPoints: 3333 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 3333 },
+        { memberId: 'b', amount: 3333 },
+        { memberId: 'c', amount: 3334 },
+      ],
+    },
+    {
+      total: 0,
+      percents: [
+        { memberId: 'a', basisPoints: 5000 },
+        { memberId: 'b', basisPoints: 5000 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 0 },
+        { memberId: 'b', amount: 0 },
+      ],
+    },
+  ])('Split $total by percent', ({ total, percents, expected }) => {
+    expect(splitByPercent(total, percents)).toEqual(expected);
+  });
+  it('throws when the percentages add up to less than 100%', () => {
+    expect(() =>
+      splitByPercent(10000, [
+        { memberId: 'a', basisPoints: 3333 },
+        { memberId: 'b', basisPoints: 6666 },
+      ]),
+    ).toThrow('add up to 9999');
+  });
+  it('throws when the percentages add up to more than 100%', () => {
+    expect(() =>
+      splitByPercent(10000, [
+        { memberId: 'a', basisPoints: 5000 },
+        { memberId: 'b', basisPoints: 5001 },
+      ]),
+    ).toThrow('add up to 10001');
+  });
+  it('throws for a zero percentage', () => {
+    expect(() =>
+      splitByPercent(10000, [
+        { memberId: 'a', basisPoints: 0 },
+        { memberId: 'b', basisPoints: 10000 },
+      ]),
+    ).toThrow('positive integer');
+  });
+  it('throws for a fractional percentage', () => {
+    expect(() =>
+      splitByPercent(10000, [
+        { memberId: 'a', basisPoints: 3333.5 },
+        { memberId: 'b', basisPoints: 6666.5 },
+      ]),
+    ).toThrow('positive integer');
+  });
+  it('throws for duplicate member ids', () => {
+    expect(() =>
+      splitByPercent(10000, [
+        { memberId: 'a', basisPoints: 5000 },
+        { memberId: 'a', basisPoints: 5000 },
+      ]),
+    ).toThrow('No member');
+  });
+  it('throws for a negative total', () => {
+    expect(() =>
+      splitByPercent(-10000, [
+        { memberId: 'a', basisPoints: 5000 },
+        { memberId: 'b', basisPoints: 5000 },
+      ]),
+    ).toThrow('must not be negative');
+  });
+
+  it('keeps the total: no grosz is lost or added', () => {
+    const shares = splitByPercent(12345, [
+      { memberId: 'a', basisPoints: 2500 },
+      { memberId: 'b', basisPoints: 2500 },
+      { memberId: 'c', basisPoints: 5000 },
+    ]);
+    const total = sumShares(shares);
+    expect(total).toBe(12345);
   });
 });
