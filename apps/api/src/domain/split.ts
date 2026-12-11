@@ -69,7 +69,7 @@ export function splitExact(total: Grosze, amounts: Share[]): Share[] {
     throw new Error('Amounts must be non-negative integers');
   }
   const sum = sumShares(amounts);
-  if (sum != total) {
+  if (sum !== total) {
     throw new Error(`Amounts add up to ${sum}, expected ${total}`);
   }
   return [...amounts].sort((a, b) => (a.memberId < b.memberId ? -1 : 1));
