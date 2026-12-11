@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitEqual, splitByShares } from '../src/domain/split.js';
+import { splitEqual, splitByShares, splitExact } from '../src/domain/split.js';
 import { sumShares } from '../src/domain/shares.js';
 
 describe('Split Equal', () => {
@@ -55,6 +55,7 @@ describe('Split Equal', () => {
   ])('splits $total between $ids', ({ total, ids, expected }) => {
     expect(splitEqual(total, ids)).toEqual(expected);
   });
+
   it('throws for an empty member list', () => {
     expect(() => splitEqual(5000, [])).toThrow();
   });
@@ -67,6 +68,7 @@ describe('Split Equal', () => {
   it('throws for a fractional total', () => {
     expect(() => splitEqual(12.5, ['a', 'b', 'c'])).toThrow();
   });
+
   it('keeps the total: no grosz is lost or added', () => {
     const shares = splitEqual(1001, ['a', 'b', 'c', 'd']);
     const total = sumShares(shares);
@@ -188,6 +190,7 @@ describe('Split by shares', () => {
       splitByShares(12.5, [{ memberId: 'a', weight: 1 }]);
     }).toThrow();
   });
+
   it('keeps the total: no grosz is lost or added', () => {
     const shares = splitByShares(1001, [
       { memberId: 'a', weight: 3 },
@@ -199,8 +202,127 @@ describe('Split by shares', () => {
   });
 });
 
-it('keeps the total: no grosz is lost or added', () => {
-  const shares = splitEqual(1001, ['a', 'b', 'c', 'd']);
-  const total = sumShares(shares);
-  expect(total).toBe(1001);
+describe('Split exact', () => {
+  it.each([
+    {
+      total: 10000,
+      amounts: [
+        { memberId: 'a', amount: 3000 },
+        { memberId: 'b', amount: 7000 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 3000 },
+        { memberId: 'b', amount: 7000 },
+      ],
+    },
+    {
+      total: 10000,
+      amounts: [
+        { memberId: 'b', amount: 7000 },
+        { memberId: 'a', amount: 3000 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 3000 },
+        { memberId: 'b', amount: 7000 },
+      ],
+    },
+    {
+      total: 500,
+      amounts: [{ memberId: 'a', amount: 500 }],
+      expected: [{ memberId: 'a', amount: 500 }],
+    },
+    {
+      total: 1000,
+      amounts: [
+        { memberId: 'a', amount: 0 },
+        { memberId: 'b', amount: 1000 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 0 },
+        { memberId: 'b', amount: 1000 },
+      ],
+    },
+    {
+      total: 0,
+      amounts: [
+        { memberId: 'a', amount: 0 },
+        { memberId: 'b', amount: 0 },
+      ],
+      expected: [
+        { memberId: 'a', amount: 0 },
+        { memberId: 'b', amount: 0 },
+      ],
+    },
+  ])('Split $total by exact', ({ total, amounts, expected }) => {
+    expect(splitExact(total, amounts)).toEqual(expected);
+  });
+
+  it('throws when the amounts add up to less than the total', () => {
+    expect(() =>
+      splitExact(10000, [
+        { memberId: 'a', amount: 3000 },
+        { memberId: 'b', amount: 6999 },
+      ]),
+    ).toThrow('add up to 9999');
+  });
+  it('throws when the amounts add up to more than the total', () => {
+    expect(() =>
+      splitExact(10000, [
+        { memberId: 'a', amount: 3000 },
+        { memberId: 'b', amount: 7001 },
+      ]),
+    ).toThrow('add up to 10001');
+  });
+  it('throws for an empty list', () => {
+    expect(() => splitExact(1000, [])).toThrow('No member');
+  });
+  it('throws for duplicate member ids', () => {
+    expect(() =>
+      splitExact(10000, [
+        { memberId: 'a', amount: 3000 },
+        { memberId: 'a', amount: 7000 },
+      ]),
+    ).toThrow('Duplicate');
+  });
+  it('throws for a negative amount even if the sum matches', () => {
+    expect(() =>
+      splitExact(1000, [
+        { memberId: 'a', amount: -100 },
+        { memberId: 'b', amount: 1100 },
+      ]),
+    ).toThrow('non-negative integers');
+  });
+  it('throws for a fractional amount', () => {
+    expect(() =>
+      splitExact(1000, [
+        { memberId: 'a', amount: 500.5 },
+        { memberId: 'b', amount: 499.5 },
+      ]),
+    ).toThrow('non-negative integers');
+  });
+  it('throws for a negative total', () => {
+    expect(() =>
+      splitExact(-10000, [
+        { memberId: 'a', amount: 3000 },
+        { memberId: 'b', amount: 7000 },
+      ]),
+    ).toThrow('must not be negative');
+  });
+  it('throws for a fractional total', () => {
+    expect(() =>
+      splitExact(1000.5, [
+        { memberId: 'a', amount: 500 },
+        { memberId: 'b', amount: 500.5 },
+      ]),
+    ).toThrow('Not an integer');
+  });
+
+  it('does not change the input array', () => {
+    const input = [
+      { memberId: 'b', amount: 3000 },
+      { memberId: 'a', amount: 7000 },
+    ];
+    splitExact(10000, input);
+    expect(input[0]?.memberId).toBe('b');
+  });
 });

@@ -1,5 +1,6 @@
 import type { Grosze, MemberId, Share, ShareWeight } from './types.js';
 import { toGrosze } from './money.js';
+import { sumShares } from './shares.js';
 
 export function splitEqual(total: Grosze, memberIds: MemberId[]): Share[] {
   if (memberIds.length === 0 || new Set(memberIds).size !== memberIds.length) {
@@ -51,4 +52,25 @@ export function splitByShares(total: Grosze, weights: ShareWeight[]): Share[] {
   }
 
   return rows.map(({ memberId, amount }) => ({ memberId, amount }));
+}
+
+export function splitExact(total: Grosze, amounts: Share[]): Share[] {
+  toGrosze(total);
+  if (total < 0) {
+    throw new RangeError(`Total must not be negative: ${total}`);
+  }
+  if (amounts.length === 0) {
+    throw new Error('No member to share with');
+  }
+  if (new Set(amounts.map((w) => w.memberId)).size !== amounts.length) {
+    throw new Error('Duplicate member ids');
+  }
+  if (amounts.some((s) => !Number.isSafeInteger(s.amount) || s.amount < 0)) {
+    throw new Error('Amounts must be non-negative integers');
+  }
+  const sum = sumShares(amounts);
+  if (sum != total) {
+    throw new Error(`Amounts add up to ${sum}, expected ${total}`);
+  }
+  return [...amounts].sort((a, b) => (a.memberId < b.memberId ? -1 : 1));
 }
