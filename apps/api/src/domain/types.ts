@@ -27,3 +27,9 @@ export interface Balance {
   memberId: MemberId;
   amount: Grosze;
 }
+
+export interface Transfer {
+  from: MemberId;
+  to: MemberId;
+  amount: Grosze;
+}
