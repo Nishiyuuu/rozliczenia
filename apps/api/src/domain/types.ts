@@ -16,3 +16,14 @@ export interface SharePercent {
   memberId: MemberId;
   basisPoints: number;
 }
+
+export interface Expense {
+  paidBy: MemberId;
+  total: Grosze;
+  shares: Share[];
+}
+
+export interface Balance {
+  memberId: MemberId;
+  amount: Grosze;
+}
