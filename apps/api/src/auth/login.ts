@@ -1,7 +1,13 @@
 import type { Pool } from 'pg';
 import type { PublicUser } from './register.js';
 import { findUserByEmail } from '../repositories/users.js';
-import { verifyPassword } from './password.js';
+import { hashPassword, verifyPassword } from './password.js';
+
+let defaultHash: string | undefined;
+async function getDummyHash(): Promise<string> {
+  defaultHash ??= await hashPassword('not-a-really-password');
+  return defaultHash;
+}
 
 export async function loginUser(
   db: Pool,
@@ -10,6 +16,7 @@ export async function loginUser(
 ): Promise<PublicUser> {
   const user = await findUserByEmail(db, email);
   if (!user) {
+    await verifyPassword(password, await getDummyHash());
     throw new InvalidCredentialsError();
   }
 
