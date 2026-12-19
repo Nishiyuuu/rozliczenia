@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, it, expect } from 'vitest';
 import { createPool } from '../src/db/pool.js';
 import request from 'supertest';
 
-import { createApp } from '../src/app.js';
+import { createTestApp } from './helpers.js';
 const url = '/api/v1/auth/register';
 const valid = { email: 'a@x.pl', password: '12345678', displayName: 'Vlad' };
 const dbUrl = process.env['TEST_DATABASE_URL'];
@@ -10,7 +10,7 @@ if (dbUrl === undefined) {
   throw new Error('TEST_DATABASE_URL is not set');
 }
 const pool = createPool(dbUrl);
-const app = createApp({ db: pool });
+const app = createTestApp(pool);
 
 beforeEach(async () => {
   await pool.query('DELETE FROM users');

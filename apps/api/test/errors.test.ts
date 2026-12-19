@@ -6,7 +6,11 @@ import { createPool } from '../src/db/pool.js';
 import { errorHandler, notFoundHandler } from '../src/http/errors.js';
 
 // The pool connects lazily, so these tests need no database.
-const app = createApp({ db: createPool('postgresql://localhost:1/none') });
+const app = createApp({
+  db: createPool('postgresql://localhost:1/none'),
+  jwtSecret: 'x'.repeat(32),
+  secureCookies: false,
+});
 
 afterEach(() => {
   vi.restoreAllMocks();

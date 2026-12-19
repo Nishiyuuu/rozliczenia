@@ -1,12 +1,33 @@
 import { Router } from 'express';
-import { registerSchema } from '../auth/schemas.js';
-import { z } from 'zod';
-import { EmailTakenError, registerUser } from '../auth/register.js';
 import type { Pool } from 'pg';
+import { z } from 'zod';
+import { createCsrfToken } from '../auth/csrf.js';
+import { InvalidCredentialsError, loginUser } from '../auth/login.js';
+import { toPublicUser } from '../auth/public-user.js';
+import { EmailTakenError, registerUser } from '../auth/register.js';
+import { loginSchema, registerSchema } from '../auth/schemas.js';
+import { TOKEN_TTL_SECONDS, signToken } from '../auth/token.js';
 import { sendError } from '../http/errors.js';
+import {
+  AUTH_COOKIE,
+  authCookieOptions,
+  createCsrfGuard,
+  createRequireAuth,
+  getUserId,
+} from '../http/auth.js';
+import { findUserById } from '../repositories/users.js';
 
-export function createAuthRouter(db: Pool): Router {
+export interface AuthRouterDeps {
+  db: Pool;
+  jwtSecret: string;
+  secureCookies: boolean;
+}
+
+export function createAuthRouter(deps: AuthRouterDeps): Router {
+  const { db, jwtSecret, secureCookies } = deps;
   const router = Router();
+  const requireAuth = createRequireAuth(jwtSecret);
+  const csrfGuard = createCsrfGuard(jwtSecret);
 
   router.post('/register', async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
@@ -32,6 +53,56 @@ export function createAuthRouter(db: Pool): Router {
 
       throw error;
     }
+  });
+
+  router.post('/login', async (req, res) => {
+    const parsed = loginSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(
+        res,
+        400,
+        'VALIDATION_ERROR',
+        'Invalid input',
+        z.flattenError(parsed.error).fieldErrors,
+      );
+      return;
+    }
+
+    try {
+      const user = await loginUser(db, parsed.data.email, parsed.data.password);
+      const token = await signToken(user.id, jwtSecret);
+      res.cookie(AUTH_COOKIE, token, {
+        ...authCookieOptions(secureCookies),
+        maxAge: TOKEN_TTL_SECONDS * 1000,
+      });
+      res.json({ user, csrfToken: createCsrfToken(user.id, jwtSecret) });
+    } catch (error) {
+      if (error instanceof InvalidCredentialsError) {
+        sendError(res, 401, 'UNAUTHENTICATED', 'Invalid email or password');
+        return;
+      }
+
+      throw error;
+    }
+  });
+
+  router.post('/logout', requireAuth, csrfGuard, (_req, res) => {
+    res.clearCookie(AUTH_COOKIE, authCookieOptions(secureCookies));
+    res.status(204).end();
+  });
+
+  router.get('/me', requireAuth, async (_req, res) => {
+    const userId = getUserId(res);
+    const user = await findUserById(db, userId);
+    if (user === undefined) {
+      res.clearCookie(AUTH_COOKIE, authCookieOptions(secureCookies));
+      sendError(res, 401, 'UNAUTHENTICATED', 'Authentication required');
+      return;
+    }
+    res.json({
+      user: toPublicUser(user),
+      csrfToken: createCsrfToken(userId, jwtSecret),
+    });
   });
 
   return router;

@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 
 const ALGORITHM = 'HS256';
-const DEFAULT_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export class InvalidTokenError extends Error {
   constructor() {
@@ -17,7 +17,7 @@ function toKey(secret: string): Uint8Array {
 export async function signToken(
   userId: string,
   secret: string,
-  ttlSeconds: number = DEFAULT_TTL_SECONDS,
+  ttlSeconds: number = TOKEN_TTL_SECONDS,
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   return new SignJWT({})
