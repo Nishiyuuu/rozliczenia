@@ -10,6 +10,7 @@ createApp({
   db,
   jwtSecret: config.jwtSecret,
   secureCookies: process.env.NODE_ENV === 'production',
+  trustProxy: Number(process.env.TRUST_PROXY ?? 0),
 }).listen(port, () => {
   console.log(`Server listening on port ${port}`);
 });
