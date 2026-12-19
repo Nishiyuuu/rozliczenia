@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import type { RegisterInput } from './schemas.js';
-import { createUser, type User } from '../repositories/users.js';
+import { createUser } from '../repositories/users.js';
+import { toPublicUser, type PublicUser } from './public-user.js';
 import { hashPassword } from './password.js';
 import { DatabaseError } from 'pg';
 
@@ -10,7 +11,6 @@ export class EmailTakenError extends Error {
     this.name = 'EmailTakenError';
   }
 }
-export type PublicUser = Omit<User, 'passwordHash'>;
 
 export async function registerUser(
   db: Pool,
@@ -23,12 +23,7 @@ export async function registerUser(
       passwordHash: passwordHash,
       displayName: input.displayName,
     });
-    return {
-      id: user.id,
-      email: user.email,
-      displayName: user.displayName,
-      createdAt: user.createdAt,
-    };
+    return toPublicUser(user);
   } catch (error) {
     if (error instanceof DatabaseError && error.code === '23505') {
       throw new EmailTakenError();

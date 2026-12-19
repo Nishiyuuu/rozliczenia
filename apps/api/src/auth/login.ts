@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import type { PublicUser } from './register.js';
+import { toPublicUser, type PublicUser } from './public-user.js';
 import { findUserByEmail } from '../repositories/users.js';
 import { hashPassword, verifyPassword } from './password.js';
 
@@ -25,11 +25,6 @@ export async function loginUser(
     throw new InvalidCredentialsError();
   }
 
-  return {
-    id: user.id,
-    email: user.email,
-    displayName: user.displayName,
-    createdAt: user.createdAt,
-  };
+  return toPublicUser(user);
 }
 export class InvalidCredentialsError extends Error {}
