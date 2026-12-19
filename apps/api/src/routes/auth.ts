@@ -3,6 +3,7 @@ import { registerSchema } from '../auth/schemas.js';
 import { z } from 'zod';
 import { EmailTakenError, registerUser } from '../auth/register.js';
 import type { Pool } from 'pg';
+import { sendError } from '../http/errors.js';
 
 export function createAuthRouter(db: Pool): Router {
   const router = Router();
@@ -10,13 +11,13 @@ export function createAuthRouter(db: Pool): Router {
   router.post('/register', async (req, res) => {
     const parsed = registerSchema.safeParse(req.body);
     if (!parsed.success) {
-      res.status(400).json({
-        error: {
-          code: 'VALIDATION_ERROR',
-          message: 'Invalid input',
-          details: z.flattenError(parsed.error).fieldErrors,
-        },
-      });
+      sendError(
+        res,
+        400,
+        'VALIDATION_ERROR',
+        'Invalid input',
+        z.flattenError(parsed.error).fieldErrors,
+      );
       return;
     }
 
@@ -25,12 +26,7 @@ export function createAuthRouter(db: Pool): Router {
       res.status(201).json({ user });
     } catch (error) {
       if (error instanceof EmailTakenError) {
-        res.status(409).json({
-          error: {
-            code: 'EMAIL_TAKEN',
-            message: 'Email is already registered',
-          },
-        });
+        sendError(res, 409, 'EMAIL_TAKEN', 'Email is already registered');
         return;
       }
 

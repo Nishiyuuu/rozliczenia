@@ -1,5 +1,6 @@
 import express from 'express';
 import type { Pool } from 'pg';
+import { errorHandler, notFoundHandler } from './http/errors.js';
 import { createAuthRouter } from './routes/auth.js';
 
 export interface AppDeps {
@@ -14,6 +15,9 @@ export function createApp(deps: AppDeps) {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }
