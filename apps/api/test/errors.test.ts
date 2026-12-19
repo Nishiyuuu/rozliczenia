@@ -37,6 +37,20 @@ describe('error responses', () => {
     });
   });
 
+  it('returns 413 for a body over the size limit', async () => {
+    const res = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ displayName: 'a'.repeat(11 * 1024) });
+
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request body is too large',
+      },
+    });
+  });
+
   it('returns 500 without internal details for an unexpected error', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const broken = express();
@@ -59,5 +73,16 @@ describe('error responses', () => {
       });
       expect(JSON.stringify(res.body)).not.toContain('hunter2');
     }
+  });
+});
+
+describe('security headers', () => {
+  it('sets common protective headers and hides the framework', async () => {
+    const res = await request(app).get('/health');
+
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['content-security-policy']).toBeDefined();
+    expect(res.headers['referrer-policy']).toBeDefined();
+    expect(res.headers['x-powered-by']).toBeUndefined();
   });
 });
