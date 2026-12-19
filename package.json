@@ -22,6 +22,6 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test",
-    "test:integration": "node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.integration.config.mjs"
+    "test:integration": "node --env-file-if-exists=.env node_modules/vitest/vitest.mjs run --config vitest.integration.config.mjs"
   }
 }
