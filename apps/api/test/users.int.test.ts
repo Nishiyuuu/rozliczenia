@@ -1,5 +1,9 @@
 import { afterAll, describe, expect, it, beforeEach } from 'vitest';
-import { createUser, findUserByEmail } from '../src/repositories/users.js';
+import {
+  createUser,
+  findUserByEmail,
+  findUserById,
+} from '../src/repositories/users.js';
 import type { NewUser } from '../src/repositories/users.js';
 import { createPool } from '../src/db/pool.js';
 
@@ -64,6 +68,23 @@ describe('find user by email', () => {
   it('findUserByEmail is not fooled by SQL injection', async () => {
     await createUser(pool, user);
     const found = await findUserByEmail(pool, "x') OR ('1'='1");
+    expect(found).toBeUndefined();
+  });
+});
+
+describe('find user by id', () => {
+  it('findUserById finds a created user', async () => {
+    const create = await createUser(pool, user);
+    const found = await findUserById(pool, create.id);
+    expect(found).toEqual(create);
+  });
+
+  it('findUserById returns undefined for an unknown id', async () => {
+    await createUser(pool, user);
+    const found = await findUserById(
+      pool,
+      '00000000-0000-4000-8000-000000000000',
+    );
     expect(found).toBeUndefined();
   });
 });

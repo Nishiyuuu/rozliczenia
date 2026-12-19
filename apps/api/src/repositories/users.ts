@@ -36,3 +36,14 @@ export async function findUserByEmail(
   );
   return result.rows[0];
 }
+
+export async function findUserById(
+  db: Pool,
+  id: string,
+): Promise<User | undefined> {
+  const result = await db.query<User>(
+    `SELECT id, email, password_hash AS "passwordHash", display_name AS "displayName", created_at AS "createdAt" FROM users WHERE id = $1`,
+    [id],
+  );
+  return result.rows[0];
+}
